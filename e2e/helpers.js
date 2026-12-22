@@ -52,6 +52,12 @@ async function settle(page, scheme) {
   await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
   const bg = scheme === 'dark' ? 'rgb(14, 14, 18)' : 'rgb(243, 243, 246)';
   await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(bg);
+  // an open dialog (top layer) must have repainted too
+  const surface = scheme === 'dark' ? 'rgb(23, 23, 29)' : 'rgb(255, 255, 255)';
+  await expect.poll(() => page.evaluate((want) => {
+    const d = document.querySelector('dialog[open]');
+    return !d || getComputedStyle(d).backgroundColor === want;
+  }, surface)).toBe(true);
   await page.waitForTimeout(50);
 }
 
@@ -59,7 +65,7 @@ export async function axe(page, label) {
   for (const scheme of ['light', 'dark']) {
     await settle(page, scheme);
     const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-    const bad = res.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
+    const bad = res.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => `${n.target.join(' ')}${v.id === 'color-contrast' ? ` (${n.any[0]?.message})` : ''}`).join(' | ')}`);
     expect(bad, `axe ${label} (${scheme})`).toEqual([]);
   }
   await page.emulateMedia({ colorScheme: null, reducedMotion: 'reduce' });

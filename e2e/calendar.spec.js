@@ -34,10 +34,10 @@ test('after the sign-in the page comes back where it was', async ({ page }) => {
 test('month: today with its events, other days open the day', async ({ page }, info) => {
   await signIn(page, `#/month/${T()}`);
   await expect(page.locator('#period')).toHaveText(/\d{4}/);
-  await expect(page.getByRole('button', { name: 'Month' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Month', exact: true })).toHaveAttribute('aria-pressed', 'true');
   const todayCell = page.locator('td.cell--today .cell__day');
   await expect(todayCell).toHaveAttribute('aria-current', 'date');
-  await expect(todayCell).toHaveAttribute('aria-label', /2 events$/);
+  await expect(todayCell).toHaveAccessibleName(/2 events$/);
   if (isPhone(info)) {
     await expect(page.locator('td.cell--today .cell__count')).toHaveText('2');
   } else {
@@ -49,7 +49,7 @@ test('month: today with its events, other days open the day', async ({ page }, i
   await axe(page, 'month');
   await todayCell.click();
   await expect(page).toHaveURL(new RegExp(`#/day/${T()}$`));
-  await expect(page.getByRole('button', { name: 'Day' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Day', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('week: timed events in the grid, all-day events on top, now line on today', async ({ page }) => {
@@ -85,7 +85,7 @@ test('day: the week strip, the events of the day, empty days say so', async ({ p
 
 test('a phone opens on the day, a computer on the month', async ({ page }, info) => {
   await signIn(page);
-  await expect(page.getByRole('button', { name: isPhone(info) ? 'Day' : 'Month' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: isPhone(info) ? 'Day' : 'Month', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('create a timed event: it is saved in the calendar time zone and shown on its day', async ({ page, request }) => {

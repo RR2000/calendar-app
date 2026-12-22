@@ -339,6 +339,12 @@ function describe(ev) {
   return bits.join(', ');
 }
 
+// Buttons whose visible text is short (a day number, a time and a title): the full name for screen readers is
+// hidden text inside the button, not an aria-label, so the visible text is never at odds with the name.
+function srOnly(text) {
+  return h('span', { class: 'ds-sr-only', text });
+}
+
 function dayLabel(day) {
   return fmtDay(day, LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
 }
@@ -364,9 +370,9 @@ function monthView() {
       const more = list.length - shown.length;
       const count = list.length === 1 ? t('1 event') : list.length ? t('{n} events', { n: list.length }) : t('No events');
       return h('td', { class: `cell${sameMonth(day, state.anchor) ? '' : ' cell--out'}${day === now ? ' cell--today' : ''}` },
-        h('button', { class: 'cell__day', type: 'button', 'aria-label': `${t('Open {day}', { day: dayLabel(day) })}, ${count}`,
-          'aria-current': day === now ? 'date' : null, onclick: () => go('day', day) },
-        h('span', { class: 'cell__num ds-mono', text: String(Number(day.slice(8))) }),
+        h('button', { class: 'cell__day', type: 'button', 'aria-current': day === now ? 'date' : null, onclick: () => go('day', day) },
+        h('span', { class: 'cell__num ds-mono', 'aria-hidden': 'true', text: String(Number(day.slice(8))) }),
+        srOnly(`${t('Open {day}', { day: dayLabel(day) })}, ${count}`),
         list.length ? h('span', { class: 'cell__count ds-mono', 'aria-hidden': 'true', text: String(list.length) }) : null),
         list.length ? h('ul', { class: 'chips', 'aria-label': t('Events of {day}', { day: dayLabel(day) }) },
           shown.map((g) => h('li', {}, chip(g))),
@@ -381,12 +387,12 @@ function monthView() {
 
 function chip(g) {
   const ev = g.ev;
-  return h('button', { class: `chip${g.allDay ? ' chip--allday' : ''}`, type: 'button', 'aria-label': describe(ev),
-    onclick: () => openEditor(ev) },
+  return h('button', { class: `chip${g.allDay ? ' chip--allday' : ''}`, type: 'button', onclick: () => openEditor(ev) },
   marker(ev),
-  !g.allDay && g.first ? h('span', { class: 'chip__time ds-mono', text: hhmm(g.s) }) : null,
+  !g.allDay && g.first ? h('span', { class: 'chip__time ds-mono', 'aria-hidden': 'true', text: hhmm(g.s) }) : null,
   ev.recurring ? icon('repeat', 'chip__icon') : null,
-  h('span', { class: 'chip__title', text: ev.title || t('Event') }));
+  h('span', { class: 'chip__title', 'aria-hidden': 'true', text: ev.title || t('Event') }),
+  srOnly(describe(ev)));
 }
 
 // --- week and day --------------------------------------------------------------------------------------------------
@@ -398,10 +404,11 @@ function dayView() {
     const has = (segs.get(d) || []).length > 0;
     return h('button', { class: `strip__day${d === now ? ' strip__day--today' : ''}`, type: 'button',
       'aria-pressed': String(d === state.anchor), 'aria-current': d === now ? 'date' : null,
-      'aria-label': dayLabel(d) + (has ? `, ${t('has events')}` : ''), onclick: () => go('day', d) },
+      onclick: () => go('day', d) },
     h('span', { class: 'strip__wd', 'aria-hidden': 'true', text: fmtDay(d, LOCALE, { weekday: 'narrow' }) }),
     h('span', { class: 'strip__num ds-mono', 'aria-hidden': 'true', text: String(Number(d.slice(8))) }),
-    h('span', { class: `strip__dot${has ? '' : ' strip__dot--none'}`, 'aria-hidden': 'true' }));
+    h('span', { class: `strip__dot${has ? '' : ' strip__dot--none'}`, 'aria-hidden': 'true' }),
+    srOnly(dayLabel(d) + (has ? `, ${t('has events')}` : '')));
   }));
   const grid = timeView([state.anchor]);
   const empty = (segs.get(state.anchor) || []).length === 0
@@ -415,9 +422,10 @@ function timeView(days) {
   const single = days.length === 1;
   const head = single ? null : h('div', { class: 'tg__head' }, h('div', { class: 'tg__gutter' }), days.map((d) =>
     h('button', { class: `tg__dayhead${d === now ? ' is-today' : ''}`, type: 'button', 'aria-current': d === now ? 'date' : null,
-      'aria-label': t('Open {day}', { day: dayLabel(d) }), onclick: () => go('day', d) },
-    h('span', { class: 'tg__wd', text: fmtDay(d, LOCALE, { weekday: narrow.matches ? 'narrow' : 'short' }) }),
-    h('span', { class: 'tg__num ds-mono', text: String(Number(d.slice(8))) }))));
+      onclick: () => go('day', d) },
+    h('span', { class: 'tg__wd', 'aria-hidden': 'true', text: fmtDay(d, LOCALE, { weekday: narrow.matches ? 'narrow' : 'short' }) }),
+    h('span', { class: 'tg__num ds-mono', 'aria-hidden': 'true', text: String(Number(d.slice(8))) }),
+    srOnly(t('Open {day}', { day: dayLabel(d) })))));
   const allday = days.map((d) => (segs.get(d) || []).filter((g) => g.allDay));
   const alldayRow = allday.some((l) => l.length) ? h('div', { class: 'tg__allday' },
     h('div', { class: 'tg__gutter tg__label', text: t('All day') }),
@@ -439,11 +447,12 @@ function column(day, segs, isToday) {
       const height = Math.max(((g.e - g.s) / 60) * HOUR - 2, 24);
       return h('li', { class: 'ev-wrap', style: { top: `${(g.s / 60) * HOUR}px`, height: `${height}px`,
         left: `calc(${(g.lane / g.n) * 100}% + 2px)`, width: `calc(${100 / g.n}% - 4px)` } },
-      h('button', { class: `ev${height < 40 ? ' ev--short' : ''}`, type: 'button', 'aria-label': describe(ev), onclick: () => openEditor(ev) },
+      h('button', { class: `ev${height < 40 ? ' ev--short' : ''}`, type: 'button', onclick: () => openEditor(ev) },
         marker(ev),
-        h('span', { class: 'ev__title' }, ev.recurring ? icon('repeat', 'ev__icon') : null, ev.title || t('Event')),
-        h('span', { class: 'ev__time ds-mono', text: `${hhmm(g.s)}-${hhmm(g.e % 1440)}` }),
-        ev.location && height >= 60 ? h('span', { class: 'ev__place', text: ev.location }) : null));
+        h('span', { class: 'ev__title', 'aria-hidden': 'true' }, ev.recurring ? icon('repeat', 'ev__icon') : null, ev.title || t('Event')),
+        h('span', { class: 'ev__time ds-mono', 'aria-hidden': 'true', text: `${hhmm(g.s)}-${hhmm(g.e % 1440)}` }),
+        ev.location && height >= 60 ? h('span', { class: 'ev__place', 'aria-hidden': 'true', text: ev.location }) : null,
+        srOnly(describe(ev))));
     }));
   if (isToday) col.append(h('li', { class: 'now', 'aria-hidden': 'true', style: { top: `${(nowMin() / 60) * HOUR}px` } }));
   // a click on an empty part of the day (pointer only: the keyboard has "New event") starts an event at that half hour
