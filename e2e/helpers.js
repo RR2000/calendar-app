@@ -58,6 +58,12 @@ async function settle(page, scheme) {
     const d = document.querySelector('dialog[open]');
     return !d || getComputedStyle(d).backgroundColor === want;
   }, surface)).toBe(true);
+  // and the text: the heading on top (dialog first) has the text colour of the scheme
+  const text = scheme === 'dark' ? 'rgb(236, 236, 242)' : 'rgb(22, 21, 27)';
+  await expect.poll(() => page.evaluate(() => {
+    const el = document.querySelector('dialog[open] h2') || document.querySelector('h1:not([hidden])');
+    return el ? getComputedStyle(el).color : null;
+  })).toBe(text);
   await page.waitForTimeout(50);
 }
 

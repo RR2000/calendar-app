@@ -177,7 +177,8 @@ select.ds-input{appearance:auto}
   .when__row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 }
 @media (prefers-reduced-motion: reduce){
-  main.is-loading .cal{transition:none}
+  /* no fades at all, colour ones included: the theme switches at once */
+  *,*::before,*::after{transition:none !important}
 }
 @media (forced-colors: active){
   .ev,.chip--allday,.strip__day[aria-pressed="true"]{border:1px solid ButtonText}
