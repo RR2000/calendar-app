@@ -60,4 +60,6 @@ mk=$(curl -s -X MKCALENDAR -H "Authorization: Basic $dav" "$B/dav/raoul/new/")
 check "/dav/: MKCALENDAR passes" "grep -q '\"method\": \"MKCALENDAR\"' <<< '$mk'"
 logs=$(docker logs "$net-web" 2>&1)
 check "access log without CalDAV paths or query strings" "! grep -qE 'raoul/personal|from=x|next=' <<< \"\$logs\""
+check "access log has the path classes" "grep -q '\"PROPFIND /dav/...\" 207' <<< \"\$logs\" && grep -q '\"POST /api/...\" 200' <<< \"\$logs\""
+[ $fail = 0 ] || { echo "--- access log"; grep -v docker-entrypoint <<< "$logs" | grep -vE '^[0-9]+-on|info:' || true; }
 exit $fail
