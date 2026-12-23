@@ -91,6 +91,9 @@ const IT = {
     'Clicca +, scegli Altro account CalDAV, tipo di account Manuale.',
   'User name and password as above, server address {host}. Click Sign In.':
     'Nome utente e password come sopra, indirizzo del server {host}. Clicca Accedi.',
+  '{name} (shared with the family)': '{name} (condiviso con la famiglia)',
+  '{name} is shared: everyone in the family sees it and can change it, also on their phones. Your other calendars are only yours.':
+    '{name} è condiviso: tutta la famiglia lo vede e può modificarlo, anche dal telefono. Gli altri tuoi calendari sono solo tuoi.',
   'Event': 'Evento',
   'from {a} to {b}': 'dalle {a} alle {b}',
   'until {b}': 'fino alle {b}',

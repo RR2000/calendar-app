@@ -17,7 +17,10 @@ Plain files, no build: HTML, CSS and ES modules in `web/`, served by nginx. The 
 - New, change and delete events: title, all day, start and end, place, notes, calendar. An all-day event's end date
   is inclusive on the page and exclusive in the API. Repeating events: only title, place and notes change here; delete
   removes every occurrence. A 409 reloads and says the event changed elsewhere.
-- "Add to iPhone or Mac": server host and user name from `/api/v1/me` (`davUrl`, `davUser`), the steps, no secrets.
+- "Add to iPhone or Mac": server host and user name from `/api/v1/me` (`davUrl`, `davUser`: each person of the family
+  has their own), the steps, no secrets.
+- Every person sees their own calendars and the shared one (`shared: true` from `/api/v1/calendars`, Famiglia), which
+  says "(shared with the family)" where a calendar is picked; the device dialog explains it.
 - English, Italian when the browser asks for it.
 
 ## Routes (nginx.conf)
@@ -28,6 +31,7 @@ The container listens on port 80; the stack publishes it on host port 8096 (swag
 |---|---|
 | `/api/`, `/auth/` | `http://api:8080` (calendar-backend), resolved at request time (Docker DNS 127.0.0.11) |
 | `/dav/` | `http://radicale:5232` with the `/dav` prefix taken off and `X-Script-Name: /dav`; Authorization passed, `X-Remote-User` dropped, no caching, body up to 2 MB, 120 s read timeout, every WebDAV method |
+| `/dav/.sharing` | 403: Radicale's sharing API is closed to clients (shares are written by the deploy only) |
 | `/dav`, `/.well-known/caldav`, `/.well-known/carddav` | 301 to `/dav/` |
 | anything else | the page, with a strict Content-Security-Policy (`'self'` only, no inline code) and `index.html` as fallback |
 

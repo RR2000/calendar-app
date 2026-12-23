@@ -231,6 +231,30 @@ test('add to iPhone or Mac: the address and the user, never a password', async (
   await expect(dlg).toBeHidden();
 });
 
+test('another person of the family: their own user, and the shared calendar says it is shared', async ({ page }) => {
+  // the backend answers for the person signed in: their CalDAV user, their calendars and then Famiglia (shared)
+  await page.route('**/api/v1/me', (route) => route.fulfill({ json: {
+    user: 'user-a', name: 'Person A', email: 'a@example.invalid', davUrl: 'https://calendar.example.invalid/dav/',
+    davUser: 'user-a', timezone: 'Europe/Rome', envLabel: 'e2e' } }));
+  await page.route('**/api/v1/calendars', (route) => route.fulfill({ json: { calendars: [
+    { id: 'personal', name: 'Personal', color: '#7e0681', default: true, shared: false },
+    { id: 'famiglia', name: 'Famiglia', color: '#2e7d32', default: false, shared: true }] } }));
+  await signIn(page, `#/day/${T()}`);
+  await page.getByRole('button', { name: 'New event' }).click();
+  const form = page.getByRole('dialog', { name: 'New event' });
+  const pick = form.getByLabel('Calendar', { exact: true });
+  await expect(pick).toHaveValue('personal');
+  await expect(pick.locator('option')).toHaveText(['Personal', 'Famiglia (shared with the family)']);
+  await form.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('button', { name: 'Add to iPhone or Mac' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Add the calendar to iPhone or Mac' });
+  await expect(dlg.getByText('user-a', { exact: true })).toBeVisible();
+  await expect(dlg.getByText(/^Famiglia is shared: everyone in the family sees it/)).toBeVisible();
+  await axe(page, 'devices-shared');
+  await dlg.getByRole('button', { name: 'Done' }).click();
+});
+
 test('sign out goes back to the sign-in screen', async ({ page }) => {
   await signIn(page);
   await page.getByRole('button', { name: 'Menu' }).click();
