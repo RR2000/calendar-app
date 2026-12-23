@@ -317,6 +317,11 @@ function calendarOf(ev) {
   return state.calendars.find((c) => c.id === ev.calendar);
 }
 
+// the shared calendar (every person of the family reads and writes it) says so wherever a calendar is picked
+function calendarName(c) {
+  return c.shared ? t('{name} (shared with the family)', { name: c.name }) : c.name;
+}
+
 function marker(ev) {
   if (state.calendars.length < 2) return null;
   const c = calendarOf(ev);
@@ -548,7 +553,7 @@ function openEditor(ev, slot) {
   notes.value = ev ? ev.notes || '' : '';
   const cals = state.calendars.length ? state.calendars : [{ id: 'personal', name: 'Personal', default: true }];
   const calSel = h('select', { class: 'ds-input', id: 'f-cal', name: 'calendar', disabled: !isNew },
-    cals.map((c) => h('option', { value: c.id, selected: ev ? c.id === ev.calendar : c.default, text: c.name })));
+    cals.map((c) => h('option', { value: c.id, selected: ev ? c.id === ev.calendar : c.default, text: calendarName(c) })));
   const status = h('div', { class: 'form__status', role: 'status' });
   const save = h('button', { class: 'ds-btn ds-btn--primary', type: 'submit', text: t('Save') });
   const cancel = h('button', { class: 'ds-btn ds-btn--secondary', type: 'button', text: t('Cancel'), onclick: () => dlg.close() });
@@ -717,10 +722,12 @@ function openDevices() {
   let host = '';
   try { host = new URL(url).host; } catch { host = location.host; }
   const step = (text) => h('li', { text });
+  const shared = state.calendars.find((c) => c.shared);
   dlg.replaceChildren(h('div', { class: 'form' },
     h('div', { class: 'sheet__head' }, h('h2', { id: 'devices-title', text: t('Add the calendar to iPhone or Mac') }),
       h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('Close'), onclick: () => dlg.close() }, icon('close'))),
     h('p', { text: t('The phone and the Mac sync with the same calendar through CalDAV. Each device has its own password, made only for the calendar: you get it as a QR code from the house tools, never on this page.') }),
+    shared ? h('p', { text: t('{name} is shared: everyone in the family sees it and can change it, also on their phones. Your other calendars are only yours.', { name: shared.name }) }) : null,
     h('dl', { class: 'facts' },
       h('dt', { text: t('Server') }), h('dd', {}, h('code', { text: host })),
       h('dt', { text: t('User name') }), h('dd', {}, h('code', { text: state.me.davUser || state.me.user || '' })),

@@ -56,6 +56,9 @@ out=$(curl -s -X PROPFIND -H "Authorization: Basic $dav" -H 'X-Remote-User: some
 check "/dav/ goes to radicale:5232 without the /dav prefix" "grep -q '\"who\": \"radicale\"' <<< '$out' && grep -q '\"path\": \"/raoul/personal/\"' <<< '$out'"
 check "/dav/: X-Script-Name /dav, Authorization passed" "grep -q '\"script\": \"/dav\"' <<< '$out' && grep -q '\"auth\": \"Basic ' <<< '$out'"
 check "/dav/: an X-Remote-User from outside never reaches Radicale" "grep -q '\"remote_user\": null' <<< '$out'"
+sh=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Basic $dav" -d '{}' "$B/dav/.sharing/v1/map/list")
+sh2=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Basic $dav" -d '{}' "$B/dav/%2Esharing/v1/map/create")
+check "/dav/.sharing (Radicale's sharing API) is closed, also encoded" "[ '$sh' = 403 ] && [ '$sh2' = 403 ]"
 mk=$(curl -s -X MKCALENDAR -H "Authorization: Basic $dav" "$B/dav/raoul/new/")
 check "/dav/: MKCALENDAR passes" "grep -q '\"method\": \"MKCALENDAR\"' <<< '$mk'"
 logs=$(docker logs "$net-web" 2>&1)
